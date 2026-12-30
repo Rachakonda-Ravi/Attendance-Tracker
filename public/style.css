@@ -608,3 +608,193 @@ td {
     font-size: 1rem;
   }
 }
+.expand,
+.manage summary {
+  display: none;
+}
+.manage:not([open]) > nav {
+  display: flex;
+}
+@media (orientation: portrait) {
+  body[data-view="home"] main > .bar:first-child {
+    background:
+      linear-gradient(
+        90deg,
+        transparent 20%,
+        #35171355 38%,
+        #381814 57%,
+        #601f21
+      ),
+      url(/portrait.webp) left 42% / 58% auto no-repeat,
+      #381814;
+    padding: 14px 3% 14px 52%;
+    min-height: clamp(190px, 48vw, 310px);
+    justify-content: center;
+    text-align: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+}
+@media (max-width: 680px), (max-height: 500px) {
+  header {
+    padding: 5px 2%;
+    gap: 3px;
+    justify-content: space-between;
+    border-bottom-width: 3px;
+  }
+  .brand {
+    font-size: clamp(18px, 5.4vw, 24px);
+    gap: 5px;
+    line-height: 1.14;
+  }
+  .brand .symbol {
+    font-size: 1.28rem;
+  }
+  header nav {
+    gap: 6px;
+    justify-content: center;
+  }
+  header button {
+    min-height: 44px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+  }
+  body[data-view="login"] main {
+    min-height: calc(100svh - 60px);
+    padding: 10vh 2% 12px;
+  }
+  body[data-view="home"] main > .bar:first-child {
+    font-size: 0.76rem;
+    line-height: 1.25;
+    margin-bottom: 12px;
+  }
+  body[data-view="home"] .bar h1 {
+    font-size: 1.38rem;
+    margin: 5px 0;
+  }
+  .bar button {
+    min-height: 46px;
+    font-size: 0.84rem;
+    padding: 6px 10px;
+  }
+  body[data-view="sheet"] main {
+    padding: 6px 2%;
+    font-size: 0.87rem;
+  }
+  body[data-view="sheet"] .bar {
+    margin: 4px 0;
+    gap: 4px;
+  }
+  body[data-view="sheet"] main h1 {
+    font-size: 1.25rem;
+    margin: 6px 0 0;
+  }
+  body[data-view="sheet"] main p {
+    margin: 3px 0;
+  }
+  body[data-view="sheet"] footer {
+    padding: 5px 0;
+    gap: 4px;
+    margin: 0;
+  }
+  body[data-view="sheet"] footer button {
+    min-height: 50px;
+  }
+  .manage summary {
+    display: list-item;
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--wine);
+    line-height: 44px;
+  }
+  .manage:not([open]) > nav {
+    display: none;
+  }
+  .manage nav {
+    padding-bottom: 8px;
+  }
+  th:nth-child(2) {
+    width: 62px;
+  }
+  th:nth-child(3) {
+    width: 68px;
+  }
+  th:nth-child(4) {
+    width: 48px;
+  }
+  th {
+    font-size: 16px;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 7px;
+  }
+  td button {
+    min-width: 44px;
+    min-height: 48px;
+  }
+  td {
+    padding-block: 2px;
+  }
+}
+@media (max-width: 680px) {
+  header {
+    justify-content: center;
+  }
+  body:not([data-view="login"]) .brand {
+    width: 100%;
+    justify-content: center;
+  }
+  .wide section,
+  .preferences section:last-of-type {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+  }
+  .wide section h3,
+  .wide section.collapsed > :not(.expand) {
+    display: none;
+  }
+  .wide .expand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    border: none;
+    min-height: 48px;
+    padding: 4px;
+  }
+  .expand:after {
+    content: "−";
+    font-size: 1.2rem;
+  }
+  .collapsed .expand:after {
+    content: "+";
+  }
+  .wide form {
+    gap: 8px;
+  }
+  dialog.wide {
+    width: 96vw;
+    max-width: 96vw;
+  }
+  .wide nav {
+    padding: 4px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  body[data-view="home"] main > .bar:first-child {
+    min-height: 155px;
+    padding: 8px 3% 8px 55%;
+    background:
+      linear-gradient(90deg, transparent 38%, #280e0de6 65%),
+      url(/garden.webp) center 40% / cover;
+  }
+  body[data-view="sheet"] footer {
+    flex-wrap: nowrap;
+  }
+  body[data-view="sheet"] footer button {
+    width: auto;
+  }
+}

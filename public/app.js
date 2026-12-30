@@ -234,12 +234,14 @@ function sheet() {
         " IST</p>"
       : "") +
     (state.admin
-      ? "<nav>" +
+      ? '<details class="manage" ' +
+        (removing ? "open" : "") +
+        "><summary>Manage students</summary><nav>" +
         btn("add", "＋ Add student") +
         btn("bulk", "Bulk add") +
         btn("remove", removing ? "Cancel" : "Remove student") +
         (removing ? btn("delete", "Delete (0)", "danger") : "") +
-        "</nav>"
+        "</nav></details>"
       : "") +
     (removing
       ? "<p>Select names to remove, then press Delete.</p>"
@@ -290,6 +292,7 @@ function sheet() {
           ) +
           "</footer>"
       : "<p>No students enrolled.</p>");
+  syncManage();
   summary();
 }
 const checked = () =>
@@ -341,6 +344,26 @@ function form(title, body, handler, label = "Save") {
       nodes[0].before(section);
       const h = document.createElement("h3");
       h.textContent = name;
+      const toggle = btn("expand", name, "expand");
+      section.innerHTML = toggle;
+      const control = section.firstElementChild;
+      function expand(open) {
+        section.classList.toggle("collapsed", !open);
+        control.setAttribute("aria-expanded", String(open));
+      }
+      expand(false);
+      control.onclick = (event) => {
+        event.stopPropagation();
+        const opening = section.classList.contains("collapsed");
+        if (opening)
+          for (const sibling of modal.querySelectorAll(
+            ".expand[aria-expanded=true]",
+          ))
+            sibling.click();
+        expand(opening);
+      };
+      for (const field of nodes)
+        field.addEventListener("invalid", () => expand(true), true);
       section.append(h, ...nodes);
     }
     if (title === "Settings") {
@@ -349,6 +372,9 @@ function form(title, body, handler, label = "Save") {
       const tools = [...modal.querySelectorAll("form > button")];
       modal.querySelectorAll("form > h3").forEach((h) => h.remove());
       group("Access & reset", [fields[3], ...tools]);
+      modal
+        .querySelector("form")
+        .insertBefore(fields[3].parentNode, modal.querySelector(".error"));
     } else {
       group("Class", [fields[0], ...fields.slice(3)]);
       group("Teachers", fields.slice(1, 3));
@@ -631,3 +657,10 @@ run(async () => {
     if (view !== "login") await login();
   }
 });
+
+const compact = matchMedia("(max-width:680px),(max-height:500px)");
+function syncManage() {
+  const menu = document.querySelector(".manage");
+  if (menu) menu.open = removing || !compact.matches;
+}
+compact.addEventListener("change", syncManage);

@@ -202,8 +202,8 @@ async function api(req, env) {
     let value = s[field];
     if (a === "password") {
       check(
-        typeof b.password === "string" && b.password.length >= 12,
-        "Use at least 12 characters",
+        typeof b.password === "string" && Array.from(b.password).length >= 4,
+        "Use at least 4 characters",
       );
       const other = field === "admin" ? s.teacher : s.admin;
       check(

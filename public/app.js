@@ -96,7 +96,7 @@ function theme(v) {
 }
 function size() {
   document.documentElement.style.fontSize = ["16px", "19px", "22px"][
-    Number(localStorage.size) || 0
+    Number(localStorage.textScale ?? 2)
   ];
 }
 size();
@@ -115,7 +115,7 @@ function header(data, buttons = "") {
 async function login() {
   state = s = c = null;
   dirty = false;
-  view = "login";
+  document.body.dataset.view = view = "login";
   main.innerHTML =
     '<form class="panel login"><div class="symbol"></div><h1>Attendance register</h1>' +
     input("password", "Password", "", "password") +
@@ -150,7 +150,7 @@ async function load(id) {
     sheet();
     return;
   }
-  view = "home";
+  document.body.dataset.view = view = "home";
   const date = new Date(data.today * 86400000).toLocaleDateString("en-IN", {
     dateStyle: "full",
     timeZone: "UTC",
@@ -208,7 +208,7 @@ async function load(id) {
     "</div>";
 }
 function sheet() {
-  view = "sheet";
+  document.body.dataset.view = view = "sheet";
   c.roster.sort((a, b) =>
     a.name.localeCompare(b.name, "en-IN", {
       numeric: true,
@@ -306,6 +306,17 @@ function summary() {
     " total" +
     (dirty ? " · Unsaved" : "");
 }
+modal.addEventListener("click", (e) => {
+  if (e.target !== modal) return;
+  const r = modal.getBoundingClientRect();
+  if (
+    e.clientX < r.left ||
+    e.clientX > r.right ||
+    e.clientY < r.top ||
+    e.clientY > r.bottom
+  )
+    modal.close();
+});
 function form(title, body, handler, label = "Save") {
   submitForm = handler;
   modal.innerHTML =
@@ -317,7 +328,34 @@ function form(title, body, handler, label = "Save") {
     btn("close", "Cancel") +
     (handler ? '<button class="primary">' + label + "</button>" : "") +
     "</nav></form>";
+  modal.className =
+    title === "Settings"
+      ? "wide preferences"
+      : ["Add class", "Edit class"].includes(title)
+        ? "wide editor"
+        : "";
+  if (modal.classList.contains("wide")) {
+    const fields = [...modal.querySelectorAll("form > label")];
+    function group(name, nodes) {
+      const section = document.createElement("section");
+      nodes[0].before(section);
+      const h = document.createElement("h3");
+      h.textContent = name;
+      section.append(h, ...nodes);
+    }
+    if (title === "Settings") {
+      group("Display", fields.slice(0, 3));
+      group("Attendance", fields.slice(4));
+      const tools = [...modal.querySelectorAll("form > button")];
+      modal.querySelectorAll("form > h3").forEach((h) => h.remove());
+      group("Access & reset", [fields[3], ...tools]);
+    } else {
+      group("Class", [fields[0], ...fields.slice(3)]);
+      group("Teachers", fields.slice(1, 3));
+    }
+  }
   modal.showModal();
+  modal.scrollTop = 0;
 }
 async function change(action, body = {}, dest = c?.id) {
   await call(action, body);
@@ -365,7 +403,7 @@ const leave = () => !dirty || confirm("Discard unsaved attendance changes?");
 async function act(button) {
   const [a, id] = button.dataset.act.split(":");
   if (a === "size") {
-    localStorage.size = (Number(localStorage.size || 0) + 1) % 3;
+    localStorage.textScale = (Number(localStorage.textScale ?? 2) + 1) % 3;
     size();
     return;
   }
@@ -500,7 +538,7 @@ async function act(button) {
       choice("role", "Role", ["teacher", "admin"], "teacher") +
         input(
           "password",
-          "New password · 12 or more characters",
+          "New password · 4 or more characters",
           "",
           "password",
         ) +

@@ -87,10 +87,19 @@ async function call(action, extra = {}) {
   }
   return data;
 }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (document.documentElement.dataset.theme === "system") theme("system");
+});
 function theme(v) {
+  const root = document.documentElement;
+  root.dataset.theme = v;
+  root.toggleAttribute(
+    "data-palette",
+    !["system", "light", "dark"].includes(v),
+  );
   document.documentElement.classList.toggle(
     "dark",
-    v === "dark" ||
+    ["dark", "midnight", "contrast"].includes(v) ||
       (v === "system" && matchMedia("(prefers-color-scheme: dark)").matches),
   );
 }
@@ -394,7 +403,21 @@ function settings() {
     "Settings",
     input("title", "Register title", state.title) +
       choice("clock", "Clock format", [12, 24], s.clock) +
-      choice("theme", "Theme", ["system", "light", "dark"], s.theme) +
+      choice(
+        "theme",
+        "Theme",
+        [
+          "system",
+          "light",
+          "dark",
+          "ocean",
+          "forest",
+          "violet",
+          "midnight",
+          "contrast",
+        ],
+        s.theme,
+      ) +
       choice(
         "timeout",
         "Session length (minutes)",

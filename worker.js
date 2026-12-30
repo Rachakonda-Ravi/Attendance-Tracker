@@ -175,7 +175,16 @@ async function api(req, env) {
     const v = b.values;
     check(
       [12, 24].includes(v.clock) &&
-        ["light", "dark", "system"].includes(v.theme) &&
+        [
+          "system",
+          "light",
+          "dark",
+          "ocean",
+          "forest",
+          "violet",
+          "midnight",
+          "contrast",
+        ].includes(v.theme) &&
         [30, 60, 120, 480, 1440].includes(v.timeout),
     );
     check(

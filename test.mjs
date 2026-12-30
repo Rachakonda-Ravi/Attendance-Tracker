@@ -51,6 +51,26 @@ test("roles, updates, rollover and resets", async () => {
   const teacher = cookie;
   await req("login", { password: "administrator" });
   const admin = cookie;
+  const initial = (await req("read")).settings;
+  body.settingsRev = initial.rev;
+  const options = { ...initial, title: "Example register" };
+  await req("settings", { values: { ...options, theme: "invalid" } }, 400);
+  for (const theme of [
+    "ocean",
+    "forest",
+    "violet",
+    "midnight",
+    "contrast",
+    "light",
+    "dark",
+    "system",
+  ]) {
+    await req("settings", { values: { ...options, theme } });
+    const saved = (await req("read")).settings;
+    assert.equal(saved.theme, theme);
+    assert.equal((await req("brand")).theme, theme);
+    body.settingsRev = saved.rev;
+  }
   await req("class", {
     values: { name: "1", first: "T", start: "06:00", end: "07:00" },
   });

@@ -376,7 +376,7 @@ header {
   box-shadow: 0 3px 14px #240a1055;
 }
 body[data-view="login"] {
-  background: #151c33 url(/temple.webp) 32% center/cover fixed no-repeat;
+  background: #151c33 url(/sign-in.webp) 32% center/cover fixed no-repeat;
 }
 body[data-view="login"] main {
   max-width: 1600px;
@@ -425,7 +425,7 @@ body[data-view="home"] main > .bar:first-child {
   padding: 24px 5% 24px 56%;
   background:
     linear-gradient(90deg, transparent 40%, #261415a8 60%, #251412db),
-    url(/garden.webp) center 42% / cover;
+    url(/dashboard-landscape.webp) center 42% / cover;
   color: #fff5d7;
   gap: 8px;
 }
@@ -575,7 +575,7 @@ td {
     align-items: end;
     background:
       linear-gradient(transparent 42%, #211311ed 78%),
-      url(/garden.webp) 34% 42% / cover;
+      url(/dashboard-landscape.webp) 34% 42% / cover;
     font-size: 0.83rem;
   }
   body[data-view="home"] .bar h1 {
@@ -622,11 +622,11 @@ td {
         90deg,
         transparent 20%,
         #35171355 38%,
-        #381814 57%,
-        #601f21
+        var(--banner, #381814) 57%,
+        var(--brand, #601f21)
       ),
-      url(/portrait.webp) left 42% / 58% auto no-repeat,
-      #381814;
+      url(/dashboard-portrait.webp) left 42% / 58% auto no-repeat,
+      var(--banner, #381814);
     padding: 14px 3% 14px 52%;
     min-height: clamp(190px, 48vw, 310px);
     justify-content: center;
@@ -789,7 +789,7 @@ td {
     padding: 8px 3% 8px 55%;
     background:
       linear-gradient(90deg, transparent 38%, #280e0de6 65%),
-      url(/garden.webp) center 40% / cover;
+      url(/dashboard-landscape.webp) center 40% / cover;
   }
   body[data-view="sheet"] footer {
     flex-wrap: nowrap;
@@ -797,4 +797,77 @@ td {
   body[data-view="sheet"] footer button {
     width: auto;
   }
+}
+
+:root[data-theme="ocean"] {
+  --bg: #edf6fd;
+  --paper: #fff;
+  --ink: #132f46;
+  --wine: #065882;
+  --soft: #dcefff;
+  --line: #6e9db7;
+  --brand: #075985;
+  --banner: #092f4a;
+}
+:root[data-theme="forest"] {
+  --bg: #edf5ef;
+  --paper: #fffefa;
+  --ink: #18342e;
+  --wine: #165043;
+  --soft: #d8efe2;
+  --line: #659888;
+  --brand: #166050;
+  --banner: #0a322b;
+}
+:root[data-theme="violet"] {
+  --bg: #f5f1fb;
+  --paper: #fff;
+  --ink: #291f41;
+  --wine: #54338b;
+  --soft: #eee6fc;
+  --line: #9c83c6;
+  --brand: #604197;
+  --banner: #33204f;
+}
+:root[data-theme="midnight"] {
+  --bg: #0e1729;
+  --paper: #17253d;
+  --ink: #eff6ff;
+  --wine: #a6dcff;
+  --soft: #233e5b;
+  --line: #7294b6;
+  --brand: #19436b;
+  --banner: #071b31;
+}
+:root[data-theme="contrast"] {
+  --bg: #000;
+  --paper: #000;
+  --ink: #fff;
+  --wine: #ffef60;
+  --line: #fff;
+  --green: #82ffac;
+  --soft: #171717;
+  --brand: #000;
+  --banner: #000;
+}
+:root[data-palette] header,
+:root[data-palette] .primary {
+  background: linear-gradient(110deg, var(--banner), var(--brand));
+  border-color: var(--line);
+  color: white;
+}
+:root[data-palette] input[type="checkbox"]:not(:checked) {
+  border-color: var(--wine);
+}
+:root[data-theme="contrast"] .primary {
+  background: #ffef60;
+  color: #000;
+}
+:root[data-theme="contrast"] body[data-view="home"] main > .bar:first-child {
+  background: #000;
+  color: white;
+  border-bottom: 2px solid white;
+}
+:root[data-theme="contrast"] button:focus-visible {
+  outline: 4px solid cyan;
 }

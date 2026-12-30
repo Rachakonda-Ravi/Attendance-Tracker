@@ -1,6 +1,47 @@
 # Attendance Tracker
 
-A mobile-friendly register for recurring classes. Teachers share one password. Administrators share another. No individual accounts, email addresses or student logins are required. Anyone with the teacher password can update any class. This design cannot attribute changes to a specific teacher.
+A responsive attendance register for recurring classes. Teachers can take attendance from a phone, correct it before the day ends, and see cumulative totals. Administrators manage classes, rosters, the day boundary and appearance. Built with browser JavaScript, Cloudflare Workers and D1.
+
+[Get started](#deploy-your-own-copy) · [Customize the interface](#appearance) · [How attendance works](#operation) · [MIT license](LICENSE)
+
+## Preview
+
+These screenshots use a disposable local database with fictional classes.
+
+### Sign-in
+![Password sign-in with the default light theme and temple artwork](docs/sign-in.png)
+
+### Landscape dashboard
+![Three sample classes in the forest theme with the wide illustration](docs/dashboard-landscape.png)
+
+### Portrait dashboard
+<img src="docs/dashboard-portrait.png" width="320" alt="Phone layout with the portrait illustration and stacked class cards">
+
+## Appearance
+
+Choose **Settings → Display → Theme** as an administrator, then save. The setting applies across the register. The A / A+ control changes text size on the current device.
+
+| Theme | Appearance |
+| --- | --- |
+| system | Follows the device light or dark preference |
+| light / dark | Warm cream or dark brown |
+| ocean / forest / violet | Blue, green or purple on light surfaces |
+| midnight | Navy with light blue controls |
+| contrast | Black, white and yellow with a plain dashboard banner |
+
+Set the title and symbol in [the example configuration](wrangler.example.json). A saved title overrides the configuration. Replace these public WebP files to supply your own artwork. The browser switches dashboard images on rotation.
+
+| Screen | Artwork |
+| --- | --- |
+| Sign-in | [sign-in.webp](public/sign-in.webp) |
+| Landscape | [dashboard-landscape.webp](public/dashboard-landscape.webp) |
+| Portrait | [dashboard-portrait.webp](public/dashboard-portrait.webp) |
+
+## Before deploying
+
+This app uses one shared password per role. Every teacher can view and edit every class. It cannot attribute an edit to an individual. Use long, distinct random passwords even though the minimum is four characters. Choose an individual-account system if you need an audit trail or per-class access restrictions.
+
+The day boundary uses India Standard Time (UTC+05:30). This project keeps totals and the current submission, with no permanent daily history. Use fictional data when trying out resets.
 
 ## Deploy your own copy
 
@@ -24,3 +65,11 @@ For local testing use a separate working copy, replace --remote with --local, th
 - The administrator reminder appears after 30 calendar days. It never resets data automatically. Soft reset clears totals and pending selections. Hard also removes students. Complete also deletes classes. All preserve passwords and preferences. There is no application backup or undo. Provider retention policies may still apply.
 - Only the Cloudflare account owner or separately authorized infrastructure operators should access D1. To recover a lost administrator password, generate a fresh hash locally with the exported hash function, replace the admin hash in settings through the owner console and increment epoch and rev to revoke existing sessions and invalidate stale views. Never insert a plaintext password.
 - Endpoint access requires same-origin JSON requests and secure cookies. The two shared passwords are salted with independent random values using PBKDF2-SHA256. Use long random passwords and rotate after staff changes. Protect the hosting account with multifactor authentication.
+
+## Contributing
+
+Use a disposable local register and run `node --test test.mjs` before opening a pull request. Include reproduction steps for interface changes and check narrow and wide screens. Keep database exports, configuration, passwords and identifying screenshots out of commits and issues. See [security guidance](SECURITY.md).
+
+## License and artwork
+
+The code and documentation are available under the [MIT License](LICENSE). The three background illustrations are AI-generated. The sign-in image was made with OpenAI image generation and the two dashboard images with Google Gemini. The same MIT permission applies to the illustrations and screenshots to the extent the contributors hold rights in them. No exclusive rights in AI-generated material are asserted.

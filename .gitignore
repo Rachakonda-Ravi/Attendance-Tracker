@@ -6,3 +6,13 @@ wrangler.jsonc
 *.local.sql
 *.secret*
 *.log
+*.sqlite*
+*.db
+*.sql
+!schema.sql
+*.csv
+*.xlsx
+*.pem
+*.key
+wrangler.toml
+wrangler.json

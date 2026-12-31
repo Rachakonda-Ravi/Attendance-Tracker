@@ -6,18 +6,50 @@ const esc = (x) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll('"', "&quot;");
-const btn = (id, text, cls = "") =>
-  '<button type="button" data-act="' +
-  id +
-  '" class="' +
-  cls +
-  '">' +
-  text +
-  "</button>";
+const strokes = {
+  refresh: "M20 10a8 8 0 1 0-1 7M20 4v6h-6",
+  switch: "M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 14h3m2 0h3m-8 3h3",
+  settings:
+    "M3 6h5m4 0h9M3 18h10m4 0h4M3 12h12m4 0h2M8 4h4v4H8zM15 10h4v4h-4zM13 16h4v4h-4z",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2",
+  people:
+    "M15 21v-2c0-5-12-5-12 0v2M12 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M16 5q5 3 0 6m1 4q5 1 4 6",
+  rename: "M4 20l1-5L16 4q1-1 2 0l2 2q1 1 0 2L9 19zM14 6l4 4",
+  arrow: "M5 12h14m-6-6 6 6-6 6",
+  book: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
+  eye: "M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  hidden: "M3 3l18 18M6 6Q2 10 2 12q7 10 14 6M10 5q7-1 12 7l-3 4",
+};
+function icon(name) {
+  return (
+    '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    strokes[name] +
+    '"/></svg>'
+  );
+}
+function btn(id, text, cls = "", label = "") {
+  const glyph = id === "switch" && scheduleOpen ? "book" : id;
+  return (
+    '<button type="button" data-act="' +
+    esc(id) +
+    '" class="' +
+    cls +
+    '"' +
+    (label ? ' aria-label="' + esc(label) + '"' : "") +
+    ">" +
+    (["settings", "refresh", "switch", "book"].includes(glyph)
+      ? icon(glyph)
+      : "") +
+    text +
+    "</button>"
+  );
+}
 const input = (key, label, val = "", type = "text", optional = false) =>
   "<label>" +
   label +
-  '<input name="' +
+  '<input autocomplete="' +
+  (type === "password" ? "new-password" : "off") +
+  '" name="' +
   key +
   '" type="' +
   type +
@@ -46,21 +78,27 @@ let state,
   submitForm,
   view = "",
   picked = new Set();
-function message(t) {
+function message(t, success = false) {
   if (!t) return;
-  if (modal.open && modal.querySelector(".error")) {
-    modal.querySelector(".error").textContent = t;
-    return;
-  }
+  const target =
+    (modal.open ? modal.querySelector(".error") : $(".login .error")) ||
+    $("#notice");
   clearTimeout(timer);
-  $("#notice").textContent = t;
-  timer = setTimeout(() => ($("#notice").textContent = ""), 4500);
+  target.textContent = t;
+  if (!success) {
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest" });
+  }
+  if (target.id === "notice")
+    timer = setTimeout(() => (target.textContent = ""), success ? 4500 : 10000);
 }
 async function call(action, extra = {}) {
   let res, data;
   try {
     res = await fetch("/api", {
       method: "POST",
+      signal: AbortSignal.timeout(20000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action,
@@ -79,11 +117,14 @@ async function call(action, extra = {}) {
   }
   if (!res.ok) {
     if (res.status === 401 && action !== "login") {
+      const previouslySignedIn = !!state;
       modal.close();
       await login();
-      if (action === "read") throw Error("");
+      if (action === "read" && !previouslySignedIn) throw Error("");
     }
-    throw Error(data.error);
+    const problem = Error(data.error);
+    problem.status = res.status;
+    throw problem;
   }
   return data;
 }
@@ -139,6 +180,7 @@ function header(data, buttons = "") {
       "access",
       '<svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="8" r="2" fill="currentColor"/><path d="M8 12L16 14L24 12M16 14V19L11 25M16 19L21 25"/></svg><span class="sr">Accessibility</span>',
       "access",
+      "Accessibility",
     ) +
     "</nav>";
 }
@@ -147,11 +189,13 @@ async function login() {
   state = s = c = null;
   dirty = false;
   document.body.dataset.view = view = "login";
+  header({ title: "Attendance Tracker", symbol: "✦" });
   main.innerHTML =
-    '<form class="panel login"><div class="symbol"></div><h1>Attendance register</h1>' +
-    input("password", "Password", "", "password") +
-    btn("show", "Show password") +
-    '<button class="primary">Sign in</button></form>';
+    '<form class="panel login"><div class="crest" aria-hidden="true"><span class="symbol">✦</span></div><h1>Attendance register</h1><label for="password">Password</label><div class="password"><input id="password" name="password" type="password" required autocomplete="current-password" spellcheck="false">' +
+    btn("show", icon("eye"), "", "Show password") +
+    '</div><div class="error" role="alert"></div><button class="primary">Sign in ' +
+    icon("arrow") +
+    "</button></form>";
   const data = await call("brand");
   header(data);
   appearance();
@@ -188,59 +232,59 @@ async function load(id) {
     timeZone: "UTC",
   });
   main.innerHTML =
-    '<div class="bar"><div>' +
+    '<section class="banner"><div><span class="date">' +
     esc(date) +
-    " · " +
-    (data.admin ? "Administrator" : "Teacher") +
-    "<h1>" +
+    "</span><h1>" +
     (scheduleOpen ? "Schedule" : "Classes") +
-    "</h1></div>" +
+    '</h1><span class="role">' +
+    (data.admin ? "Administrator" : "Teacher") +
+    "</span></div>" +
     btn("refresh", "Refresh") +
-    "</div>" +
+    "</section>" +
     (scheduleOpen
       ? scheduleCards(data)
       : (data.admin && data.today - s.cycle >= 30
-          ? '<p class="panel">30 days have passed since the cycle began. Review the register before resetting. ' +
+          ? '<p class="panel">Your 30-day cycle has ended. Review attendance before resetting. ' +
             btn("snooze", "Remind in 30 days") +
             "</p>"
           : "") +
         '<div class="grid">' +
         data.classes
-          .map(
-            (r) =>
+          .map((r) => {
+            const status =
+              r.pending === null
+                ? '<span class="pending">Pending</span>'
+                : '<span class="done">✓ Submitted</span>';
+            const content =
+              "<strong>" +
+              esc(r.name) +
+              '</strong><span class="time">' +
+              icon("clock") +
+              timing(r) +
+              '</span><span class="teachers">' +
+              names(r) +
+              '</span><span class="base"><span>' +
+              icon("people") +
+              r.roster.length +
+              (r.roster.length === 1 ? " student" : " students") +
+              "</span>" +
+              status +
+              "</span>";
+            return (
               "<article>" +
-              btn(
-                "open:" + r.id,
-                "<strong>" +
-                  esc(r.name) +
-                  "</strong><i>— ❖ —</i><span>" +
-                  names(r) +
-                  "</span><b>" +
-                  timing(r) +
-                  "</b><span>" +
-                  r.roster.length +
-                  " students · " +
-                  (r.pending === null
-                    ? "Pending"
-                    : '<span class="done">✓ Submitted</span>') +
-                  "</span>",
-                "card",
-              ) +
+              btn("open:" + r.id, content, "card") +
               (data.admin
-                ? btn(
-                    "menu:" + r.id,
-                    '<span aria-label="Manage class">⋮</span>',
-                    "menu",
-                  )
+                ? btn("menu:" + r.id, "⋮", "menu", "Manage " + r.name)
                 : "") +
-              "</article>",
-          )
+              "</article>"
+            );
+          })
           .join("") +
         (data.admin
           ? btn("new", "<span>＋</span>Add class", "card add")
           : data.classes.length
             ? ""
-            : "No classes yet.") +
+            : "<p>No classes yet. Ask an administrator to add one.</p>") +
         "</div>");
 }
 function scheduleCards(data) {
@@ -285,13 +329,14 @@ function sheet() {
     btn("refresh", "Refresh") +
     "</div><h1>" +
     esc(c.name) +
-    "</h1>" +
-    names(c) +
-    "<p>" +
+    '</h1><div class="classinfo"><span>' +
+    [c.first, c.second].filter(Boolean).map(esc).join(", ") +
+    "</span><span>" +
     timing(c) +
     " · <b>" +
     c.days +
-    " classes conducted</b></p>" +
+    (c.days === 1 ? " class conducted" : " classes conducted") +
+    "</b></span></div>" +
     (c.pending !== null
       ? '<p class="done">✓ Submitted · Totals update at ' +
         fmt(s.cutoff) +
@@ -313,20 +358,24 @@ function sheet() {
         (s.mark ? btn("all", "Mark all present") : "") +
         btn("none", "Uncheck all") +
         "</div>") +
-    "<table><thead><tr><th>Student name</th><th>Days present</th><th>Present</th>" +
-    (state.admin ? "<th>Edit</th>" : "") +
+    '<table><caption class="sr">Attendance for ' +
+    esc(c.name) +
+    '</caption><thead><tr><th scope="col">Student name</th><th scope="col">Days present</th><th scope="col">Present</th>' +
+    (state.admin ? '<th scope="col">Edit</th>' : "") +
     "</tr></thead><tbody>" +
     c.roster
       .map(
-        (r) =>
-          "<tr><td>" +
+        (r, index) =>
+          '<tr><th scope="row"><span class="serial" aria-hidden="true">' +
+          (index + 1) +
+          "</span>" +
           (removing ? btn("pick:" + r.id, esc(r.name)) : esc(r.name)) +
-          "</td><td>" +
+          "</th><td>" +
           r.count +
           '</td><td><label class="tick"><input type="checkbox" aria-label="Present: ' +
           esc(r.name) +
           '" value="' +
-          r.id +
+          esc(r.id) +
           '" ' +
           (r.on ? "checked " : "") +
           (removing ? "disabled" : "") +
@@ -337,7 +386,9 @@ function sheet() {
                 ? ""
                 : btn(
                     "rename:" + r.id,
-                    '<span aria-label="Rename student">✎</span>',
+                    icon("rename"),
+                    "",
+                    "Rename " + r.name,
                   )) +
               "</td>"
             : "") +
@@ -348,7 +399,7 @@ function sheet() {
     (c.roster.length
       ? removing
         ? ""
-        : '<footer><span id="summary"></span>' +
+        : '<footer><span id="summary" aria-live="polite"></span>' +
           btn(
             "submit",
             c.pending === null ? "Submit attendance" : "Update attendance",
@@ -387,7 +438,7 @@ modal.addEventListener("click", (e) => {
 function form(title, body, handler, label = "Save") {
   submitForm = handler;
   modal.innerHTML =
-    "<form><h2>" +
+    '<form><h2 id="dialog-title" tabindex="-1">' +
     title +
     "</h2>" +
     body +
@@ -445,13 +496,22 @@ function form(title, body, handler, label = "Save") {
     }
   }
   modal.showModal();
+  if (matchMedia("(pointer:coarse)").matches) $("#dialog-title").focus();
   modal.scrollTop = 0;
 }
 async function change(action, body = {}, dest = c?.id) {
   await call(action, body);
   modal.close();
   dirty = false;
-  await load(dest);
+  try {
+    await load(dest);
+  } catch (e) {
+    if (state) {
+      main.replaceChildren();
+      recovery("Changes saved. Reload to see the updated register.");
+    }
+    throw e;
+  }
 }
 function settings() {
   form(
@@ -491,6 +551,7 @@ function settings() {
 const leave = () => !dirty || confirm("Discard unsaved attendance changes?");
 async function act(button) {
   const [a, id] = button.dataset.act.split(":");
+  if (a === "retry") return load();
   if (a === "access") {
     const labels = ["Standard", "Large", "Extra large"];
     form(
@@ -521,7 +582,11 @@ async function act(button) {
   if (a === "show") {
     const p = $(".login input");
     p.type = p.type === "text" ? "password" : "text";
-    button.textContent = p.type === "text" ? "Hide password" : "Show password";
+    button.setAttribute(
+      "aria-label",
+      p.type === "text" ? "Hide password" : "Show password",
+    );
+    button.innerHTML = icon(p.type === "text" ? "hidden" : "eye");
     return;
   }
   if (a === "close") return modal.close();
@@ -553,11 +618,13 @@ async function act(button) {
     try {
       await change("submit", { ids });
     } catch (e) {
-      if (button.isConnected) button.textContent = "Retry submission";
+      if (button.isConnected && e.status !== 409)
+        button.textContent = "Retry submission";
       throw e;
     }
     return message(
       "Attendance saved. Totals update at " + fmt(s.cutoff) + " IST.",
+      true,
     );
   }
   if (!leave()) return;
@@ -637,6 +704,7 @@ async function act(button) {
   if (a === "pick") {
     if (picked.has(id)) picked.delete(id);
     else picked.add(id);
+    button.setAttribute("aria-pressed", String(picked.has(id)));
     button.closest("tr").classList.toggle("selected", picked.has(id));
     $("[data-act=delete]").textContent = "Delete (" + picked.size + ")";
     return;
@@ -720,20 +788,67 @@ async function act(button) {
       "Reset",
     );
 }
+function recovery(text) {
+  main.innerHTML =
+    '<section class="panel failure"><h1>Reload register</h1><p></p>' +
+    btn("retry", "Try again", "primary") +
+    "</section>";
+  $(".failure p").textContent = text;
+}
 async function run(fn) {
   if (busy) return;
   busy = true;
-  document.body.inert = true;
+  const active = document.activeElement,
+    previous = view,
+    oldHeading = $("main h1");
+  const context = modal.open ? modal : main;
+  const working = document.createElement("div");
+  working.className = "progress";
+  working.setAttribute("role", "status");
+  const wait = setTimeout(() => {
+    working.textContent = "Working…";
+    context.append(working);
+  }, 240);
+  const trigger = active?.closest("button");
+  if (trigger) trigger.setAttribute("aria-disabled", "true");
+  document
+    .querySelectorAll(".error,#notice")
+    .forEach((el) => (el.textContent = ""));
   try {
     await fn();
   } catch (e) {
+    if (!view) recovery("Check your connection, then try again.");
     message(e.message);
   } finally {
+    clearTimeout(wait);
+    working.remove();
+    trigger?.removeAttribute("aria-disabled");
     busy = false;
-    document.body.inert = false;
+    if (
+      !modal.open &&
+      oldHeading !== $("main h1") &&
+      previous &&
+      view !== "login"
+    ) {
+      const replacement =
+        active?.dataset?.act &&
+        Array.from(document.querySelectorAll("main button")).find(
+          (b) => b.dataset.act === active.dataset.act,
+        );
+      const target =
+        previous === view && replacement ? replacement : $("main h1");
+      if (target) {
+        if (target.tagName === "H1") target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+    }
   }
 }
 document.onclick = (e) => {
+  if (busy) {
+    e.preventDefault();
+    return;
+  }
   const b = e.target.closest("[data-act]");
   if (b) run(() => act(b));
 };
@@ -769,14 +884,10 @@ window.onbeforeunload = (e) => {
   }
 };
 run(async () => {
-  try {
-    await load();
-  } catch (e) {
-    if (view !== "login") await login();
-  }
+  await load();
 });
 
-const compact = matchMedia("(max-width:680px),(max-height:500px)");
+const compact = matchMedia("(max-width:720px),(max-height:500px)");
 function syncManage() {
   const menu = document.querySelector(".manage");
   if (menu) menu.open = removing || !compact.matches;

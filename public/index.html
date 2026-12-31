@@ -2,15 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#45111f" />
+    <link rel="preload" href="/sign-in.webp" as="image" />
     <title>Attendance Tracker</title>
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/app.js"></script>
   </head>
   <body>
+    <a class="skip" href="#main">Skip to register</a>
     <header></header>
-    <main>Opening register…</main>
-    <dialog></dialog>
-    <div id="notice" role="alert"></div>
+    <main id="main" tabindex="-1">Opening register…</main>
+    <dialog aria-labelledby="dialog-title"></dialog>
+    <div id="notice" role="status"></div>
   </body>
 </html>

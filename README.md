@@ -83,3 +83,7 @@ Use a disposable local register and run `node --test test.mjs` before opening a 
 ## License and artwork
 
 The code and documentation are available under the [MIT License](LICENSE). The three background illustrations are AI-generated. The sign-in image was made with OpenAI image generation and the two dashboard images with Google Gemini. The same MIT permission applies to the illustrations and screenshots to the extent the contributors hold rights in them. No exclusive rights in AI-generated material are asserted.
+
+## Sharing and home-screen icons
+
+The public folder includes an SVG favicon, PNG icons, a web app manifest and a preview image. Set a custom display name and absolute link preview URL by adding a build command to your private Wrangler configuration, for example `"build": { "command": "node brand.mjs https://example.org My Register" }`. Set `assets.directory` to `./.site` for that build. Keep ASSETS as the binding. The default public folder works without the custom build. Installed shortcuts and messaging apps can cache earlier names and images.

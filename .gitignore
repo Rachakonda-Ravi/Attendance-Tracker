@@ -16,3 +16,5 @@ wrangler.jsonc
 *.key
 wrangler.toml
 wrangler.json
+
+.site/

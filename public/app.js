@@ -168,12 +168,12 @@ function size() {
 }
 appearance();
 function header(data, buttons = "") {
-  document.title = data.title;
+  document.title = document.documentElement.dataset.site || data.title;
   $("header").innerHTML =
     '<div class="brand"><span class="symbol">' +
     esc(data.symbol) +
     "</span>" +
-    esc(data.title) +
+    esc(document.documentElement.dataset.site || data.title) +
     "</div><nav>" +
     buttons +
     btn(
@@ -531,11 +531,11 @@ function settings() {
       choice("clock", "Clock format", [12, 24], s.clock) +
       choice(
         "timeout",
-        "Session length (minutes)",
+        "Sign out after (minutes)",
         [30, 60, 120, 480, 1440],
         s.timeout,
       ) +
-      input("cutoff", "New day begins · IST", s.cutoff, "time") +
+      input("cutoff", "Count attendance at (IST)", s.cutoff, "time") +
       ["mark", "confirmEdit"]
         .map(
           (key, i) =>
@@ -550,7 +550,7 @@ function settings() {
         .join("") +
       "<h3>Security</h3>" +
       btn("password", "Change password") +
-      btn("revoke", "Log out all sessions") +
+      btn("revoke", "Sign everyone out") +
       "<h3>Register</h3>" +
       btn("reset", "Reset register"),
     (v) =>

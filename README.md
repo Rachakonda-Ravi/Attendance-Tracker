@@ -2,7 +2,7 @@
 
 A responsive attendance register for recurring classes. Teachers can take attendance from a phone, correct it before the day ends, and see cumulative totals. Administrators manage classes, rosters, the day boundary and appearance. Built with browser JavaScript, Cloudflare Workers and D1.
 
-[Get started](#deploy-your-own-copy) · [Customize the interface](#appearance) · [How attendance works](#operation) · [MIT license](LICENSE)
+[Get started](#deploy-your-own-copy) · [Accessibility](#appearance) · [Teaching schedule](#teaching-schedule) · [How attendance works](#operation) · [MIT license](LICENSE)
 
 ## Preview
 
@@ -14,8 +14,8 @@ These screenshots use a disposable local database with fictional classes.
 ### Landscape dashboard
 ![Three sample classes in the forest theme with the wide illustration](docs/dashboard-landscape.png)
 
-### Portrait dashboard
-<img src="docs/dashboard-portrait.png" width="320" alt="Phone layout with the portrait illustration and stacked class cards">
+### Portrait dashboard and accessibility
+<img src="docs/dashboard-portrait.png" width="320" alt="Phone layout with the portrait illustration and stacked class cards"> <img src="docs/accessibility.png" width="320" alt="Personal text size and theme settings with the logout button">
 
 ## Appearance
 
@@ -60,7 +60,9 @@ For local testing use a separate working copy, replace --remote with --local, th
 
 Select **Schedule** to view teaching tasks. Select **Classes** to return to attendance. Administrators can add, edit or remove a teacher and task card. Tasks are independent of classes and attendance. Only a complete reset clears the schedule.
 
-For existing installations, run the updated idempotent schema before deploying the new Worker. Use your own database name in `npx wrangler@4 d1 execute attendance --remote --file schema.sql`. Do not rerun setup. The legacy shared theme field is ignored.
+![Teacher view of three sample teaching tasks](docs/schedule.png)
+
+For existing installations, run the updated schema before deploying the new Worker. It creates missing tables without clearing existing records. Use your own database name in `npx wrangler@4 d1 execute attendance --remote --file schema.sql`. Do not rerun setup. The legacy shared theme field is ignored.
 
 ## Operation
 

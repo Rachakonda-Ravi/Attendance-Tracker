@@ -103,12 +103,29 @@ function theme(v) {
       (v === "system" && matchMedia("(prefers-color-scheme: dark)").matches),
   );
 }
+const palettes = [
+  "system",
+  "light",
+  "dark",
+  "ocean",
+  "forest",
+  "violet",
+  "midnight",
+  "contrast",
+];
+let scheduleOpen = false;
+function appearance() {
+  const current = localStorage.getItem("appearance");
+  theme(palettes.includes(current) ? current : "system");
+  size();
+}
+window.addEventListener("storage", appearance);
 function size() {
   document.documentElement.style.fontSize = ["16px", "19px", "22px"][
     Number(localStorage.textScale ?? 2)
   ];
 }
-size();
+appearance();
 function header(data, buttons = "") {
   document.title = data.title;
   $("header").innerHTML =
@@ -117,11 +134,16 @@ function header(data, buttons = "") {
     "</span>" +
     esc(data.title) +
     "</div><nav>" +
-    btn("size", "A / A+", "font") +
     buttons +
+    btn(
+      "access",
+      '<svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="8" r="2" fill="currentColor"/><path d="M8 12L16 14L24 12M16 14V19L11 25M16 19L21 25"/></svg><span class="sr">Accessibility</span>',
+      "access",
+    ) +
     "</nav>";
 }
 async function login() {
+  scheduleOpen = false;
   state = s = c = null;
   dirty = false;
   document.body.dataset.view = view = "login";
@@ -132,7 +154,7 @@ async function login() {
     '<button class="primary">Sign in</button></form>';
   const data = await call("brand");
   header(data);
-  theme(data.theme || "system");
+  appearance();
   $(".login .symbol").textContent = data.symbol;
 }
 const fmt = (t) =>
@@ -147,13 +169,14 @@ async function load(id) {
   const data = await call("read");
   state = data;
   s = data.settings;
-  theme(s.theme);
+  appearance();
   c = data.classes.find((x) => x.id === id);
   dirty = removing = false;
   picked.clear();
   header(
     data,
-    (data.admin ? btn("settings", "Settings") : "") + btn("logout", "Log out"),
+    btn("switch", scheduleOpen ? "Classes" : "Schedule") +
+      (data.admin ? btn("settings", "Settings") : ""),
   );
   if (c) {
     sheet();
@@ -169,52 +192,84 @@ async function load(id) {
     esc(date) +
     " · " +
     (data.admin ? "Administrator" : "Teacher") +
-    "<h1>Classes</h1></div>" +
+    "<h1>" +
+    (scheduleOpen ? "Schedule" : "Classes") +
+    "</h1></div>" +
     btn("refresh", "Refresh") +
     "</div>" +
-    (data.admin && data.today - s.cycle >= 30
-      ? '<p class="panel">30 days have passed since the cycle began. Review the register before resetting. ' +
-        btn("snooze", "Remind in 30 days") +
-        "</p>"
-      : "") +
-    '<div class="grid">' +
-    data.classes
+    (scheduleOpen
+      ? scheduleCards(data)
+      : (data.admin && data.today - s.cycle >= 30
+          ? '<p class="panel">30 days have passed since the cycle began. Review the register before resetting. ' +
+            btn("snooze", "Remind in 30 days") +
+            "</p>"
+          : "") +
+        '<div class="grid">' +
+        data.classes
+          .map(
+            (r) =>
+              "<article>" +
+              btn(
+                "open:" + r.id,
+                "<strong>" +
+                  esc(r.name) +
+                  "</strong><i>— ❖ —</i><span>" +
+                  names(r) +
+                  "</span><b>" +
+                  timing(r) +
+                  "</b><span>" +
+                  r.roster.length +
+                  " students · " +
+                  (r.pending === null
+                    ? "Pending"
+                    : '<span class="done">✓ Submitted</span>') +
+                  "</span>",
+                "card",
+              ) +
+              (data.admin
+                ? btn(
+                    "menu:" + r.id,
+                    '<span aria-label="Manage class">⋮</span>',
+                    "menu",
+                  )
+                : "") +
+              "</article>",
+          )
+          .join("") +
+        (data.admin
+          ? btn("new", "<span>＋</span>Add class", "card add")
+          : data.classes.length
+            ? ""
+            : "No classes yet.") +
+        "</div>");
+}
+function scheduleCards(data) {
+  return (
+    '<div class="grid tasks">' +
+    data.schedule
       .map(
-        (r) =>
-          "<article>" +
-          btn(
-            "open:" + r.id,
-            "<strong>" +
-              esc(r.name) +
-              "</strong><i>— ❖ —</i><span>" +
-              names(r) +
-              "</span><b>" +
-              timing(r) +
-              "</b><span>" +
-              r.roster.length +
-              " students · " +
-              (r.pending === null
-                ? "Pending"
-                : '<span class="done">✓ Submitted</span>') +
-              "</span>",
-            "card",
-          ) +
+        (item) =>
+          '<article class="assignment"><h2>' +
+          esc(item.teacher) +
+          "</h2><p>" +
+          esc(item.task) +
+          "</p>" +
           (data.admin
-            ? btn(
-                "menu:" + r.id,
-                '<span aria-label="Manage class">⋮</span>',
-                "menu",
-              )
+            ? "<nav>" +
+              btn("editTask:" + item.id, "Edit") +
+              btn("removeTask:" + item.id, "Remove", "danger") +
+              "</nav>"
             : "") +
           "</article>",
       )
       .join("") +
     (data.admin
-      ? btn("new", "<span>＋</span>Add class", "card add")
-      : data.classes.length
+      ? btn("newTask", "<span>＋</span>Add to schedule", "card add")
+      : data.schedule.length
         ? ""
-        : "No classes yet.") +
-    "</div>";
+        : "<p>No teaching tasks scheduled.</p>") +
+    "</div>"
+  );
 }
 function sheet() {
   document.body.dataset.view = view = "sheet";
@@ -376,14 +431,14 @@ function form(title, body, handler, label = "Save") {
       section.append(h, ...nodes);
     }
     if (title === "Settings") {
-      group("Display", fields.slice(0, 3));
-      group("Attendance", fields.slice(4));
+      group("Display", fields.slice(0, 2));
+      group("Attendance", fields.slice(3));
       const tools = [...modal.querySelectorAll("form > button")];
       modal.querySelectorAll("form > h3").forEach((h) => h.remove());
-      group("Access & reset", [fields[3], ...tools]);
+      group("Access & reset", [fields[2], ...tools]);
       modal
         .querySelector("form")
-        .insertBefore(fields[3].parentNode, modal.querySelector(".error"));
+        .insertBefore(fields[2].parentNode, modal.querySelector(".error"));
     } else {
       group("Class", [fields[0], ...fields.slice(3)]);
       group("Teachers", fields.slice(1, 3));
@@ -403,21 +458,6 @@ function settings() {
     "Settings",
     input("title", "Register title", state.title) +
       choice("clock", "Clock format", [12, 24], s.clock) +
-      choice(
-        "theme",
-        "Theme",
-        [
-          "system",
-          "light",
-          "dark",
-          "ocean",
-          "forest",
-          "violet",
-          "midnight",
-          "contrast",
-        ],
-        s.theme,
-      ) +
       choice(
         "timeout",
         "Session length (minutes)",
@@ -451,9 +491,31 @@ function settings() {
 const leave = () => !dirty || confirm("Discard unsaved attendance changes?");
 async function act(button) {
   const [a, id] = button.dataset.act.split(":");
-  if (a === "size") {
-    localStorage.textScale = (Number(localStorage.textScale ?? 2) + 1) % 3;
-    size();
+  if (a === "access") {
+    const labels = ["Standard", "Large", "Extra large"];
+    form(
+      "Accessibility",
+      choice(
+        "scale",
+        "A / A+ · Text size",
+        labels,
+        labels[localStorage.textScale ?? 2],
+      ) +
+        choice(
+          "palette",
+          "Theme",
+          palettes,
+          document.documentElement.dataset.theme,
+        ) +
+        "<small>Saved in this browser only.</small>" +
+        (state ? btn("logout", "Log out", "danger") : ""),
+      (v) => {
+        localStorage.textScale = String(labels.indexOf(v.scale));
+        localStorage.setItem("appearance", v.palette);
+        appearance();
+        modal.close();
+      },
+    );
     return;
   }
   if (a === "show") {
@@ -501,10 +563,43 @@ async function act(button) {
   if (!leave()) return;
   if (a === "logout") {
     await call("logout");
+    modal.close();
     return login();
   }
   if (a === "refresh" || a === "home")
     return load(a === "refresh" ? c?.id : null);
+  if (a === "switch") {
+    scheduleOpen = !scheduleOpen;
+    try {
+      await load();
+      window.scrollTo(0, 0);
+    } catch (e) {
+      scheduleOpen = !scheduleOpen;
+      throw e;
+    }
+    return;
+  }
+  if (state?.admin && ["newTask", "editTask", "removeTask"].includes(a)) {
+    const item = state.schedule.find((x) => x.id === id);
+    if (a === "removeTask") {
+      if (confirm("Remove this teaching task?"))
+        await change("scheduleDelete", { id, rev: item.rev });
+      return;
+    }
+    return form(
+      item ? "Edit task" : "Add to schedule",
+      input("teacher", "Teacher name", item?.teacher) +
+        "<label>Teaching task<textarea name=task rows=4 required maxlength=600>" +
+        esc(item?.task) +
+        "</textarea></label>",
+      (v) =>
+        change(item ? "scheduleEdit" : "scheduleAdd", {
+          ...v,
+          id,
+          rev: item?.rev,
+        }),
+    );
+  }
   if (a === "settings") return settings();
   if (a === "snooze") return change("snooze");
   if (a === "menu")
@@ -609,7 +704,7 @@ async function act(button) {
     return form(
       "Reset register",
       choice("mode", "Reset type", ["soft", "hard", "complete"], "soft") +
-        '<div>Soft clears attendance.<br>Hard also removes students.<br>Complete also removes classes.<br>Passwords and settings stay.</div><div id="word"></div>',
+        '<div>Soft clears attendance.<br>Hard also removes students.<br>Complete also removes classes and scheduled tasks.<br>Passwords and settings stay.</div><div id="word"></div>',
       (v) => {
         if (v.mode === "complete" && v.word !== "RESET")
           throw Error("Type RESET");
@@ -652,7 +747,7 @@ document.onchange = (e) => {
       e.target.value === "complete" ? input("word", "Type RESET") : "";
 };
 document.oninput = (e) => {
-  if (e.target.matches("textarea"))
+  if (e.target.matches("textarea[name=names]"))
     $("output").textContent =
       e.target.value.split(",").filter((x) => x.trim()).length + " / 20";
 };

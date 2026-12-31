@@ -51,26 +51,57 @@ test("roles, updates, rollover and resets", async () => {
   const teacher = cookie;
   await req("login", { password: "administrator" });
   const admin = cookie;
+  for (const [method, source, type] of [
+    ["POST", "https://other.invalid", "application/json"],
+    ["POST", origin, "text/plain"],
+    ["GET", origin, "application/json"],
+  ]) {
+    const rejected = await app.fetch(
+      new Request(origin + "/api", {
+        method,
+        headers: { cookie, origin: source, "content-type": type },
+      }),
+      { DB },
+    );
+    assert.equal(rejected.status, 403);
+  }
   const initial = (await req("read")).settings;
   body.settingsRev = initial.rev;
   const options = { ...initial, title: "Example register" };
-  await req("settings", { values: { ...options, theme: "invalid" } }, 400);
-  for (const theme of [
-    "ocean",
-    "forest",
-    "violet",
-    "midnight",
-    "contrast",
-    "light",
-    "dark",
-    "system",
-  ]) {
-    await req("settings", { values: { ...options, theme } });
-    const saved = (await req("read")).settings;
-    assert.equal(saved.theme, theme);
-    assert.equal((await req("brand")).theme, theme);
-    body.settingsRev = saved.rev;
-  }
+  await req("settings", { values: { ...options, theme: "forest" } });
+  const saved = (await req("read")).settings;
+  assert(!("theme" in saved));
+  assert(!("theme" in (await req("brand"))));
+  body.settingsRev = saved.rev;
+  await req("scheduleAdd", { teacher: "A", task: "Review" });
+  const item = (await req("read")).schedule[0];
+  cookie = teacher;
+  assert.equal((await req("read")).schedule[0].task, "Review");
+  for (const action of [
+    "scheduleAdd",
+    "scheduleEdit",
+    "scheduleDelete",
+    "class",
+    "delete",
+    "add",
+    "rename",
+    "remove",
+    "settings",
+    "password",
+    "reset",
+    "revoke",
+    "snooze",
+  ])
+    await req(action, { ...item, admin: true, role: "admin" }, 403);
+  cookie = "";
+  await req("scheduleAdd", item, 401);
+  cookie = admin;
+  await req("scheduleEdit", { ...item, task: "Correct" });
+  await req("scheduleDelete", item, 409);
+  await req("scheduleDelete", { ...item, rev: 1 });
+  await req("scheduleAdd", { teacher: " ", task: "Review" }, 400);
+  await req("scheduleAdd", { teacher: "T", task: "x".repeat(601) }, 400);
+  await req("scheduleAdd", { teacher: "T", task: "Review" });
   await req("class", {
     values: { name: "1", first: "T", start: "06:00", end: "07:00" },
   });
@@ -112,9 +143,11 @@ test("roles, updates, rollover and resets", async () => {
   );
   await req("reset", { mode: "hard" });
   assert.equal((await get()).roster.length, 0);
+  assert.equal((await req("read")).schedule.length, 1);
   await req("reset", { mode: "complete" }, 400);
   await req("reset", { mode: "complete", word: "RESET" });
   assert.equal(await get(), undefined);
+  assert.deepEqual((await req("read")).schedule, []);
   await req("password", { role: "teacher", password: "abc" }, 400);
   await req("password", { role: "teacher", password: "abcd" });
   cookie = admin;

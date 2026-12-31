@@ -19,7 +19,7 @@ These screenshots use a disposable local database with fictional classes.
 
 ## Appearance
 
-Choose **Settings → Display → Theme** as an administrator, then save. The setting applies across the register. The A / A+ control changes text size on the current device.
+Open **Accessibility** in the header to choose text size or theme, then save. Teachers and administrators have the same options. Preferences stay in this browser profile on this device, even after logout. People sharing a browser profile share these preferences. New profiles default to System and Extra large. Log out from the same menu.
 
 | Theme | Appearance |
 | --- | --- |
@@ -55,6 +55,12 @@ Use Node 24 and Wrangler 4. The app has no frontend build or runtime dependencie
 6. Sign in as administrator. Change the teacher password first and the administrator password last. Each change signs out all sessions. Remove the two generated initialization files after confirming access. Do not place real data or passwords in Git.
 
 For local testing use a separate working copy, replace --remote with --local, then run `npx wrangler@4 dev`. Use localhost. Run `node --test test.mjs` for isolated SQLite checks. Local scheduled events can be triggered through Wrangler's local scheduled-event endpoint. Source updates use a separate manual deploy. A Git push alone does not publish changes.
+
+## Teaching schedule
+
+Select **Schedule** to view teaching tasks. Select **Classes** to return to attendance. Administrators can add, edit or remove a teacher and task card. Tasks are independent of classes and attendance. Only a complete reset clears the schedule.
+
+For existing installations, run the updated idempotent schema before deploying the new Worker. Use your own database name in `npx wrangler@4 d1 execute attendance --remote --file schema.sql`. Do not rerun setup. The legacy shared theme field is ignored.
 
 ## Operation
 

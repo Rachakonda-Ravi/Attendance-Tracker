@@ -75,7 +75,6 @@ async function api(req, env) {
     return Response.json({
       title: s?.title || env.TITLE,
       symbol: env.SYMBOL,
-      theme: s?.theme,
     });
   check(s, "Owner setup required", 503);
   const today = day(now, s.cutoff);
@@ -144,7 +143,7 @@ async function api(req, env) {
   const admin = session.role === "admin";
   await settle(db, today);
   if (a === "read") {
-    const { admin: _, teacher: __, epoch, ...settings } = s;
+    const { admin: _, teacher: __, theme: unused, epoch, ...settings } = s;
     const classes = (
       await q(
         "SELECT * FROM classes ORDER BY start,end,name COLLATE NOCASE",
@@ -156,6 +155,9 @@ async function api(req, env) {
       today,
       settings,
       classes,
+      schedule: (
+        await q("SELECT id,teacher,task,rev FROM schedule ORDER BY rowid").all()
+      ).results,
       title: s.title || env.TITLE,
       symbol: env.SYMBOL || "✦",
     });
@@ -167,6 +169,40 @@ async function api(req, env) {
     conflict((await stmt.run()).meta.changes === 1);
     return Response.json({ ok: true });
   }
+  if (a === "scheduleAdd" || a === "scheduleEdit") {
+    const teacher = clean(b.teacher),
+      task = clean(b.task, 600);
+    if (a === "scheduleAdd")
+      return save(
+        q(
+          "INSERT INTO schedule(id,teacher,task) SELECT ?,?,? WHERE " + guard,
+          id(),
+          teacher,
+          task,
+          s.rev,
+        ),
+      );
+    return save(
+      q(
+        "UPDATE schedule SET teacher=?,task=?,rev=rev+1 WHERE id=? AND rev=? AND " +
+          guard,
+        teacher,
+        task,
+        b.id,
+        b.rev,
+        s.rev,
+      ),
+    );
+  }
+  if (a === "scheduleDelete")
+    return save(
+      q(
+        "DELETE FROM schedule WHERE id=? AND rev=? AND " + guard,
+        b.id,
+        b.rev,
+        s.rev,
+      ),
+    );
   if (a === "snooze")
     return save(
       q("UPDATE settings SET cycle=?,rev=rev+1 WHERE rev=?", today, s.rev),
@@ -175,16 +211,6 @@ async function api(req, env) {
     const v = b.values;
     check(
       [12, 24].includes(v.clock) &&
-        [
-          "system",
-          "light",
-          "dark",
-          "ocean",
-          "forest",
-          "violet",
-          "midnight",
-          "contrast",
-        ].includes(v.theme) &&
         [30, 60, 120, 480, 1440].includes(v.timeout),
     );
     check(
@@ -194,10 +220,10 @@ async function api(req, env) {
     );
     return save(
       q(
-        "UPDATE settings SET title=?,clock=?,theme=?,timeout=?,mark=?,confirmEdit=?,cutoff=?,rev=rev+1 WHERE rev=?",
+        "UPDATE settings SET title=?,clock=?,timeout=?,mark=?,confirmEdit=?,cutoff=?,rev=rev+1 WHERE rev=?",
         clean(v.title),
         v.clock,
-        v.theme,
+
         v.timeout,
         +!!v.mark,
         +!!v.confirmEdit,
@@ -244,9 +270,12 @@ async function api(req, env) {
             : `(SELECT json_group_array(json_set(value,'$.count',0,'$.on',0)) FROM json_each(classes.roster))`);
     const result = await db.batch([
       q(sql + " WHERE " + guard, s.rev),
+      ...(b.mode === "complete"
+        ? [q("DELETE FROM schedule WHERE " + guard, s.rev)]
+        : []),
       q("UPDATE settings SET cycle=?,rev=rev+1 WHERE rev=?", today, s.rev),
     ]);
-    conflict(result[1].meta.changes === 1);
+    conflict(result.at(-1).meta.changes === 1);
     return Response.json({ ok: true });
   }
   if (a === "class") {

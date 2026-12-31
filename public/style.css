@@ -871,3 +871,128 @@ td {
 :root[data-theme="contrast"] button:focus-visible {
   outline: 4px solid cyan;
 }
+.access {
+  display: inline-grid;
+  place-items: center;
+  padding: 6px;
+  min-width: 48px;
+  min-height: 48px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.assignment {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 20px;
+  border-top: 5px solid var(--wine);
+  min-width: 0;
+}
+.assignment h2 {
+  font-size: 1.2rem;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.assignment p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.assignment nav {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.tasks .add {
+  min-height: 184px;
+}
+.tasks {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+}
+dialog:has([name="scale"]) small {
+  color: var(--ink);
+}
+dialog:has([name="scale"]) button[data-act="logout"] {
+  order: 5;
+}
+@media (orientation: landscape), (min-width: 921px) {
+  header {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  header .brand {
+    flex: 1;
+    min-width: 0;
+    width: auto !important;
+    overflow-wrap: anywhere;
+  }
+  header nav {
+    flex-wrap: nowrap;
+    flex: none;
+  }
+  header .access {
+    order: -1;
+  }
+}
+@media (orientation: landscape) and (max-width: 920px) {
+  header {
+    padding: 4px 1%;
+  }
+  header .brand {
+    font-size: clamp(16px, 3vw, 23px);
+    gap: 5px;
+  }
+  header nav {
+    gap: 4px;
+  }
+  header button {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 5px 8px;
+  }
+  header .symbol {
+    font-size: 24px;
+  }
+}
+@media (max-width: 360px) {
+  header nav {
+    gap: 4px;
+  }
+  header button {
+    padding: 5px 8px;
+  }
+}
+@media (max-width: 540px) {
+  dialog {
+    padding: 12px;
+    width: 96vw;
+    max-width: 96vw;
+    max-height: 94dvh;
+  }
+  dialog h2 {
+    font-size: 1.19rem;
+    margin: 3px 0;
+  }
+  dialog form {
+    gap: 10px;
+  }
+  dialog nav {
+    position: sticky;
+    bottom: -12px;
+    background: var(--paper);
+    padding: 6px 0;
+  }
+  dialog textarea[name="task"] {
+    height: 110px;
+  }
+  dialog button {
+    min-height: 46px;
+  }
+}

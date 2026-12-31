@@ -19,6 +19,8 @@ These screenshots use a disposable local database with fictional classes.
 
 ## Appearance
 
+![Landscape accessibility controls](docs/accessibility-landscape.png)
+
 Open **Accessibility** in the header to choose text size or theme, then save. Teachers and administrators have the same options. Preferences stay in this browser profile on this device, even after logout. People sharing a browser profile share these preferences. New profiles default to System and Extra large. Log out from the same menu.
 
 | Theme | Appearance |

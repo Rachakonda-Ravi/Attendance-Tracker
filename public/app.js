@@ -495,6 +495,17 @@ function form(title, body, handler, label = "Save") {
       group("Teachers", fields.slice(1, 3));
     }
   }
+  if (title === "Accessibility") {
+    modal.className = "display-panel";
+    const close = modal.querySelector("[data-act=close]");
+    close.textContent = "×";
+    close.setAttribute("aria-label", "Close dialog");
+    modal.querySelector("h2").after(close);
+    for (const o of modal.querySelectorAll("[name=palette] option")) {
+      o.value = o.textContent;
+      o.textContent = o.value[0].toUpperCase() + o.value.slice(1);
+    }
+  }
   modal.showModal();
   if (matchMedia("(pointer:coarse)").matches) $("#dialog-title").focus();
   modal.scrollTop = 0;
@@ -556,20 +567,21 @@ async function act(button) {
     const labels = ["Standard", "Large", "Extra large"];
     form(
       "Accessibility",
-      choice(
-        "scale",
-        "A / A+ · Text size",
-        labels,
-        labels[localStorage.textScale ?? 2],
-      ) +
+      '<section class="display-options">' +
         choice(
           "palette",
           "Theme",
           palettes,
           document.documentElement.dataset.theme,
         ) +
-        "<small>Saved in this browser only.</small>" +
-        (state ? btn("logout", "Log out", "danger") : ""),
+        choice(
+          "scale",
+          "Text size",
+          labels,
+          labels[localStorage.textScale ?? 2],
+        ) +
+        (state ? btn("logout", "Log out") : "") +
+        "</section>",
       (v) => {
         localStorage.textScale = String(labels.indexOf(v.scale));
         localStorage.setItem("appearance", v.palette);
